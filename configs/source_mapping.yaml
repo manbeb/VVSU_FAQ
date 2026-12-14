@@ -1,0 +1,44 @@
+# Маппинг логических полей пайплайна на физическую схему источника.
+# Демо: схема source (синтетика). Прод: заменить на реальные таблицы вуза.
+schema: source
+
+tables:
+  calls: calls
+  analytics: call_analytics
+  transcripts: call_transcripts
+
+columns:
+  calls:
+    call_id: call_id
+    started_at: started_at
+    duration_sec: duration_sec
+    direction: direction
+    operator_id: operator_id
+    asr_confidence: asr_confidence
+    updated_at: updated_at
+  analytics:
+    call_id: call_id
+    is_admissions: is_admissions
+    sentiment: sentiment
+    resolved: resolved
+    repeat_caller: repeat_caller
+    transfers_cnt: transfers_cnt
+    llm_score: llm_score
+  transcripts:
+    utterance_id: utterance_id
+    call_id: call_id
+    seq: seq
+    speaker: speaker
+    text: text
+    start_ms: start_ms
+    end_ms: end_ms
+
+roles:
+  operator: [operator, agent, manager, "Оператор"]
+  applicant: [applicant, client, caller, "Абитуриент"]
+
+filters:
+  direction: inbound
+  min_duration_sec: 25
+  min_asr_confidence: 0.6
+  require_is_admissions: true

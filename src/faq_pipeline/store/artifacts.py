@@ -2,6 +2,13 @@
 
 Каноническая структура ``artifacts/``:
 
+artifacts/
+├── raw/                    # глобально: дамп источника, PII, в git не попадает
+├── llm_cache/              # глобально: ключ = hash(model|schema|prompt)
+└── runs/<run_id>/
+    ├── stage1/ ... stage5/
+    └── embeddings/
+
 - ``raw/``        — сырая выгрузка из БД заказчика. Содержит PII, в git НЕ попадает.
 - ``stage1/``     — cleaned utterances (после чистки и PII-редакции).
 - ``stage2/``     — intents + embeddings + clusters.
@@ -37,6 +44,8 @@ STAGE_DIRS: tuple[str, ...] = (
 #: Подкаталоги, которые могут содержать PII и никогда не должны попадать в git.
 PII_DIRS: frozenset[str] = frozenset({"raw"})
 
+# Добавляем каталоги, общие для всех запусков
+GLOBAL_DIRS: frozenset[str] = frozenset({"raw", "llm_cache"})
 
 @dataclass(frozen=True)
 class ArtifactLayout:
@@ -67,13 +76,16 @@ class ArtifactLayout:
         return self.root / "runs" / self.run_id
 
     def stage(self, name: str) -> Path:
-        """Возвращает путь каталога этапа (``raw``, ``stage1``... ``llm_cache``)."""
-        try:
-            STAGE_DIRS.index(name)
-        except ValueError as exc:
+        """Путь к каталогу этапа.
+
+        ``raw`` и ``llm_cache`` — глобальные (общие для всех запусков).
+        Остальные каталоги изолированы по ``run_id``.
+        """
+        if name not in STAGE_DIRS:
             msg = f"unknown artifact dir {name!r}; expected one of {STAGE_DIRS}"
-            raise KeyError(msg) from exc
-        return self.run_dir / name
+            raise KeyError(msg)
+        base = self.root if name in GLOBAL_DIRS else self.run_dir
+        return base / name
 
     def file(self, stage_name: str, filename: str) -> Path:
         """Путь к файлу внутри каталога этапа, например ``layout.file('stage1', 'utterances.parquet')``."""

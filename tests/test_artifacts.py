@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from faq_pipeline.store.artifacts import PII_DIRS, STAGE_DIRS, ArtifactLayout
+from faq_pipeline.store.artifacts import GLOBAL_DIRS, PII_DIRS, STAGE_DIRS, ArtifactLayout
 
 
 def test_stage_dirs_match_agents_md() -> None:
@@ -69,3 +69,33 @@ def test_existing_files_sorted_and_filtered(tmp_path) -> None:
     # пустой несозданный этап другого run -> []
     other = ArtifactLayout(root=tmp_path, run_id="r2")
     assert other.existing_files("stage2") == []
+
+def test_global_dirs_are_subset_of_stage_dirs() -> None:
+    assert GLOBAL_DIRS <= frozenset(STAGE_DIRS)
+    assert PII_DIRS <= GLOBAL_DIRS
+
+
+def test_raw_and_llm_cache_are_global(tmp_path) -> None:
+    a = ArtifactLayout(root=tmp_path, run_id="r1")
+    b = ArtifactLayout(root=tmp_path, run_id="r2")
+    assert a.stage("raw") == tmp_path / "raw"
+    assert a.stage("llm_cache") == tmp_path / "llm_cache"
+    assert a.stage("raw") == b.stage("raw")
+    assert a.file("llm_cache", "x.json") == b.file("llm_cache", "x.json")
+
+
+@pytest.mark.parametrize("name", ["stage1", "stage2", "stage3", "stage4", "stage5", "embeddings"])
+def test_run_scoped_dirs_are_isolated(tmp_path, name) -> None:
+    a = ArtifactLayout(root=tmp_path, run_id="r1")
+    b = ArtifactLayout(root=tmp_path, run_id="r2")
+    assert a.stage(name) == a.run_dir / name
+    assert a.stage(name) != b.stage(name)
+
+
+def test_llm_cache_written_once_visible_to_other_run(tmp_path) -> None:
+    a = ArtifactLayout(root=tmp_path, run_id="r1")
+    b = ArtifactLayout(root=tmp_path, run_id="r2")
+    a.ensure()
+    b.ensure()
+    (a.stage("llm_cache") / "abc.json").write_text("{}", encoding="utf-8")
+    assert (b.stage("llm_cache") / "abc.json").exists()

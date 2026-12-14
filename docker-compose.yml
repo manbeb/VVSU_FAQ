@@ -1,0 +1,42 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: faq_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-faq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-faq}
+      POSTGRES_DB: ${POSTGRES_DB:-faq}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/001_schema_postgres.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-faq} -d ${POSTGRES_DB:-faq}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    container_name: faq_app
+    env_file: .env
+    environment:
+      SOURCE_DSN: postgresql+psycopg://${POSTGRES_USER:-faq}:${POSTGRES_PASSWORD:-faq}@db:5432/${POSTGRES_DB:-faq}
+      TARGET_DSN: postgresql+psycopg://${POSTGRES_USER:-faq}:${POSTGRES_PASSWORD:-faq}@db:5432/${POSTGRES_DB:-faq}
+    volumes:
+      - .:/app
+    working_dir: /app
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sleep infinity
+
+  adminer:
+    image: adminer
+    profiles: ["ui"]
+    ports: ["8080:8080"]
+    depends_on: [db]
+
+volumes:
+  pgdata:

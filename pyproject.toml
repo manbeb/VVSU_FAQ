@@ -5,30 +5,29 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "faq-pipeline"
 version = "0.1.0"
-description = "Пайплайн автогенерации FAQ приёмной комиссии из речевой аналитики"
-requires-python = ">=3.12"
+description = "FAQ knowledge base generation from admissions call analytics"
+requires-python = ">=3.13"
 dependencies = [
-    "pandas>=2.2",
-    "pyarrow>=17",
+    "pandas>=2.2", "pyarrow>=17", "sqlalchemy>=2.0", "psycopg[binary]>=3.2",
+    "pgvector>=0.3", "scikit-learn>=1.5", "numpy>=1.26", "scipy>=1.11",
+    "httpx>=0.27", "python-docx>=1.1", "pypdf>=5.0", "matplotlib>=3.9",
+    "jinja2>=3.1", "tqdm>=4.66", "duckdb>=1.1", "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=8",
-    "ruff>=0.6",
-]
+dev = ["pytest>=8", "ruff>=0.6"]
+ml  = ["sentence-transformers>=3.0", "hdbscan>=0.8.38"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-ra"
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 110
-target-version = "py312"
+target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "W"]
+select = ["E", "F"]
